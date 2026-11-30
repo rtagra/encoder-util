@@ -29,17 +29,18 @@
 <main>
 <div class="card">
 <div class="row wb-toolbar">
-<button class="secondary wb-tool" data-tool="pen">✏️ Pen</button>
-<button class="secondary wb-tool" data-tool="line">╱ Line</button>
-<button class="secondary wb-tool" data-tool="rect">▭ Rectangle</button>
-<button class="secondary wb-tool" data-tool="ellipse">○ Ellipse</button>
-<button class="secondary wb-tool" data-tool="arrow">→ Arrow</button>
-<button class="secondary wb-tool" data-tool="text">T Text</button>
-<button class="secondary wb-tool" data-tool="eraser">⌫ Eraser</button>
+<button class="secondary wb-tool" data-tool="pen" data-label="Pen" aria-label="Pen">✏️</button>
+<button class="secondary wb-tool" data-tool="line" data-label="Line" aria-label="Line">╱</button>
+<button class="secondary wb-tool" data-tool="rect" data-label="Rectangle" aria-label="Rectangle">▭</button>
+<button class="secondary wb-tool" data-tool="ellipse" data-label="Ellipse" aria-label="Ellipse">○</button>
+<button class="secondary wb-tool" data-tool="arrow" data-label="Arrow" aria-label="Arrow">→</button>
+<button class="secondary wb-tool" data-tool="text" data-label="Text" aria-label="Text">T</button>
+<button class="secondary wb-tool" data-tool="eraser" data-label="Eraser" aria-label="Eraser">⌫</button>
 </div>
+<div id="wb-tooltip" class="wb-tooltip" role="tooltip"></div>
 <div class="row">
 <div><label>Colour</label><span class="wb-swatches">
-<button class="wb-swatch active" data-color="#e2e8f0" style="background:#e2e8f0" title="Light"></button>
+<button class="wb-swatch active" data-color="#111827" style="background:#111827" title="Black"></button>
 <button class="wb-swatch" data-color="#38bdf8" style="background:#38bdf8" title="Blue"></button>
 <button class="wb-swatch" data-color="#22c55e" style="background:#22c55e" title="Green"></button>
 <button class="wb-swatch" data-color="#facc15" style="background:#facc15" title="Yellow"></button>
@@ -48,16 +49,16 @@
 <button class="wb-swatch" data-color="#a78bfa" style="background:#a78bfa" title="Purple"></button>
 <button class="wb-swatch" data-color="#f472b6" style="background:#f472b6" title="Pink"></button>
 </span>
-<input type="color" id="wb-color" value="#e2e8f0" title="Custom colour" style="width:48px;padding:2px"></div>
+<input type="color" id="wb-color" value="#111827" title="Custom colour" style="width:48px;padding:2px"></div>
 <div><label for="wb-width">Stroke width</label><select id="wb-width"><option value="2">Thin (2)</option><option value="3" selected>Medium (3)</option><option value="5">Thick (5)</option><option value="8">Bold (8)</option></select></div>
 <div><label for="wb-fontsize">Text size</label><select id="wb-fontsize"><option value="16">16</option><option value="20" selected>20</option><option value="28">28</option><option value="36">36</option></select></div>
 </div>
 <div class="wb-wrap"><canvas id="wb-canvas"></canvas><input id="wb-text-input" type="text" placeholder="Type text, Enter to place" autocomplete="off"></div>
-<div class="row">
-<button id="wb-undo" class="secondary">↩ Undo</button>
-<button id="wb-redo" class="secondary">↪ Redo</button>
-<button id="wb-download">⬇ Download PNG</button>
-<button id="wb-clear" class="secondary">Clear board</button>
+<div class="row wb-actions">
+<button id="wb-undo" class="secondary" data-label="Undo" aria-label="Undo">↩</button>
+<button id="wb-redo" class="secondary" data-label="Redo" aria-label="Redo">↪</button>
+<button id="wb-download" data-label="Download PNG" aria-label="Download PNG">⬇</button>
+<button id="wb-clear" class="secondary" data-label="Clear board" aria-label="Clear board">🗑</button>
 </div>
 <p class="muted">Freehand, lines, rectangles, ellipses, arrows and text — click a tool, then draw on the board. Text: click where it goes, type, press Enter. Shortcuts: Ctrl+Z undo, Ctrl+Y redo. Your board autosaves in this browser and is restored when you come back. Download PNG exports it on a white background. Nothing leaves your browser.</p>
 </div>

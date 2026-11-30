@@ -7,7 +7,7 @@
   var canvas=$('wb-canvas'), ctx=canvas.getContext('2d');
   var textInput=$('wb-text-input');
   var objects=[], undoStack=[], redoStack=[];
-  var tool='pen', color='#e2e8f0', width=3, fontSize=20;
+  var tool='pen', color='#111827', width=3, fontSize=20;
   var drawing=false, startPt=null, current=null, lastErasePt=null;
   var dpr=window.devicePixelRatio||1, cssW=0, cssH=560;
 
@@ -57,7 +57,7 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,cssW,cssH);
     // light dot grid — helps line up boxes and arrows
-    ctx.fillStyle='#334155';
+    ctx.fillStyle='#e5e7eb';
     for(var gx=24; gx<cssW; gx+=24) for(var gy=24; gy<cssH; gy+=24) ctx.fillRect(gx,gy,1.5,1.5);
     objects.forEach(drawObject);
     if(current) drawObject(current);
@@ -245,6 +245,30 @@
 
   load();
   setTool('pen');
+  // Hover labels: buttons are icon-only; the label pops up for 1 second.
+  var tip=document.getElementById('wb-tooltip'), tipTimer=null;
+  function showTip(btn){
+    if(!tip) return;
+    tip.textContent=btn.dataset.label||'';
+    tip.style.display='block';
+    var r=btn.getBoundingClientRect();
+    tip.style.left=Math.max(8, r.left + (r.width - (tip.offsetWidth||0))/2)+'px';
+    tip.style.top=(r.top + r.height + 6)+'px';
+    clearTimeout(tipTimer);
+    tipTimer=setTimeout(function(){ tip.style.display='none'; }, 1000);
+  }
+  function hideTip(){
+    if(!tip) return;
+    clearTimeout(tipTimer);
+    tip.style.display='none';
+  }
+  document.querySelectorAll('[data-label]').forEach(function(b){
+    b.addEventListener('mouseenter', function(){ showTip(b); });
+    b.addEventListener('mouseleave', hideTip);
+    b.addEventListener('focus', function(){ showTip(b); });
+    b.addEventListener('blur', hideTip);
+  });
+
   updateUndoButtons();
   resize();
 })();
