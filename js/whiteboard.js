@@ -1,0 +1,250 @@
+// encoder-util — Whiteboard. All client-side, nothing leaves the browser.
+// Vector model: every stroke / shape / text is an object, redrawn on each
+// change. Undo/redo are snapshots of the object list; the board autosaves
+// to localStorage and is restored on load.
+(function(){
+  var KEY='encoder-util-whiteboard-v1';
+  var canvas=$('wb-canvas'), ctx=canvas.getContext('2d');
+  var textInput=$('wb-text-input');
+  var objects=[], undoStack=[], redoStack=[];
+  var tool='pen', color='#e2e8f0', width=3, fontSize=20;
+  var drawing=false, startPt=null, current=null, lastErasePt=null;
+  var dpr=window.devicePixelRatio||1, cssW=0, cssH=560;
+
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(objects)); }catch(e){ /* storage full/blocked — board still works in memory */ }
+  }
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(raw){ var parsed=JSON.parse(raw); if(Array.isArray(parsed)) objects=parsed; }
+    }catch(e){ objects=[]; }
+  }
+  function snapshot(){ return JSON.stringify(objects); }
+  function pushHistory(){
+    undoStack.push(snapshot());
+    if(undoStack.length>50) undoStack.shift();
+    redoStack.length=0;
+    updateUndoButtons();
+  }
+  function undo(){
+    if(!undoStack.length) return;
+    redoStack.push(snapshot());
+    objects=JSON.parse(undoStack.pop());
+    save(); draw(); updateUndoButtons();
+  }
+  function redo(){
+    if(!redoStack.length) return;
+    undoStack.push(snapshot());
+    objects=JSON.parse(redoStack.pop());
+    save(); draw(); updateUndoButtons();
+  }
+  function updateUndoButtons(){
+    $('wb-undo').disabled=!undoStack.length;
+    $('wb-redo').disabled=!redoStack.length;
+  }
+
+  function resize(){
+    var rect=canvas.getBoundingClientRect();
+    cssW=Math.max(320, Math.floor(rect.width));
+    canvas.width=Math.floor(cssW*dpr);
+    canvas.height=Math.floor(cssH*dpr);
+    canvas.style.height=cssH+'px';
+    draw();
+  }
+
+  function draw(){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssW,cssH);
+    // light dot grid — helps line up boxes and arrows
+    ctx.fillStyle='#334155';
+    for(var gx=24; gx<cssW; gx+=24) for(var gy=24; gy<cssH; gy+=24) ctx.fillRect(gx,gy,1.5,1.5);
+    objects.forEach(drawObject);
+    if(current) drawObject(current);
+  }
+  function drawObject(o){
+    ctx.strokeStyle=o.c; ctx.fillStyle=o.c;
+    ctx.lineWidth=o.w||3; ctx.lineCap='round'; ctx.lineJoin='round';
+    if(o.t==='pen'){
+      ctx.beginPath();
+      o.pts.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); });
+      ctx.stroke();
+    }else if(o.t==='line'){
+      ctx.beginPath(); ctx.moveTo(o.x1,o.y1); ctx.lineTo(o.x2,o.y2); ctx.stroke();
+    }else if(o.t==='rect'){
+      ctx.strokeRect(Math.min(o.x1,o.x2), Math.min(o.y1,o.y2), Math.abs(o.x2-o.x1), Math.abs(o.y2-o.y1));
+    }else if(o.t==='ellipse'){
+      ctx.beginPath();
+      ctx.ellipse((o.x1+o.x2)/2, (o.y1+o.y2)/2, Math.abs(o.x2-o.x1)/2, Math.abs(o.y2-o.y1)/2, 0, 0, Math.PI*2);
+      ctx.stroke();
+    }else if(o.t==='arrow'){
+      drawArrow(o.x1,o.y1,o.x2,o.y2);
+    }else if(o.t==='text'){
+      ctx.font=(o.size||20)+'px system-ui, sans-serif';
+      ctx.fillText(o.s, o.x, o.y);
+    }
+  }
+  function drawArrow(x1,y1,x2,y2){
+    var ang=Math.atan2(y2-y1, x2-x1), head=14;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-head*Math.cos(ang-0.42), y2-head*Math.sin(ang-0.42));
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-head*Math.cos(ang+0.42), y2-head*Math.sin(ang+0.42));
+    ctx.stroke();
+  }
+
+  function pos(e){
+    var r=canvas.getBoundingClientRect();
+    return [e.clientX-r.left, e.clientY-r.top];
+  }
+  function newShape(type,p){
+    return {t:type, x1:p[0], y1:p[1], x2:p[0], y2:p[1], c:color, w:width};
+  }
+
+  // --- eraser: removes any object the pointer touches ---
+  function distToSeg(px,py,x1,y1,x2,y2){
+    var dx=x2-x1, dy=y2-y1, len2=dx*dx+dy*dy;
+    var t=len2?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/len2)):0;
+    var cx=x1+t*dx, cy=y1+t*dy;
+    return Math.hypot(px-cx, py-cy);
+  }
+  function hitTest(o, p, r){
+    if(o.t==='pen') return o.pts.some(function(q){ return Math.hypot(q[0]-p[0], q[1]-p[1])<=r; });
+    if(o.t==='text'){
+      ctx.font=(o.size||20)+'px system-ui, sans-serif';
+      var w=ctx.measureText(o.s).width;
+      return p[0]>=o.x-r && p[0]<=o.x+w+r && p[1]>=o.y-(o.size||20)-r && p[1]<=o.y+r;
+    }
+    if(o.t==='line'||o.t==='arrow') return distToSeg(p[0],p[1],o.x1,o.y1,o.x2,o.y2)<=r;
+    if(o.t==='rect'){
+      // touch anywhere on or inside the outline erases it
+      var x=Math.min(o.x1,o.x2)-r, y=Math.min(o.y1,o.y2)-r, w=Math.abs(o.x2-o.x1)+2*r, h=Math.abs(o.y2-o.y1)+2*r;
+      return p[0]>=x && p[0]<=x+w && p[1]>=y && p[1]<=y+h;
+    }
+    if(o.t==='ellipse'){
+      var cx=(o.x1+o.x2)/2, cy=(o.y1+o.y2)/2, rx=Math.abs(o.x2-o.x1)/2+r, ry=Math.abs(o.y2-o.y1)/2+r;
+      if(!rx||!ry) return false;
+      return Math.pow((p[0]-cx)/rx,2)+Math.pow((p[1]-cy)/ry,2) <= 1; // on or inside the ellipse
+    }
+    return false;
+  }
+  function eraseAt(p){
+    var before=objects.length;
+    objects=objects.filter(function(o){ return !hitTest(o,p,12); });
+    if(objects.length!==before){ save(); draw(); } // save here: a single click-erase has no drag/pointerup
+  }
+
+  // --- pointer handling ---
+  canvas.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    var p=pos(e);
+    if(tool==='text'){ placeTextInput(p); return; }
+    if(tool==='eraser'){ pushHistory(); drawing=true; lastErasePt=p; eraseAt(p); return; }
+    drawing=true; startPt=p;
+    if(tool==='pen') current={t:'pen', pts:[p], c:color, w:width};
+    else current=newShape(tool, p);
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if(!drawing) return;
+    var p=pos(e);
+    if(tool==='eraser'){ eraseAt(p); return; }
+    if(tool==='pen'){ current.pts.push(p); draw(); return; }
+    current.x2=p[0]; current.y2=p[1]; draw();
+  });
+  function endStroke(){
+    if(!drawing) return;
+    drawing=false;
+    if(tool==='eraser'){ save(); updateUndoButtons(); return; }
+    if(!current) return;
+    // ignore accidental clicks with no size
+    if(current.t!=='pen' && Math.abs(current.x2-current.x1)<3 && Math.abs(current.y2-current.y1)<3){ current=null; draw(); return; }
+    pushHistory();
+    objects.push(current); current=null;
+    save(); draw();
+  }
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', function(){ drawing=false; current=null; draw(); });
+
+  // --- text: click places a small input; Enter / click away commits it ---
+  function placeTextInput(p){
+    textInput.style.display='block';
+    textInput.style.left=p[0]+'px';
+    textInput.style.top=(p[1]-fontSize)+'px';
+    textInput.style.fontSize=fontSize+'px';
+    textInput.style.color=color;
+    textInput.value='';
+    textInput.dataset.x=p[0]; textInput.dataset.y=p[1];
+    textInput.focus();
+  }
+  function commitText(){
+    if(textInput.style.display==='none') return; // Enter already committed; blur fires after
+    var s=textInput.value.trim();
+    textInput.style.display='none';
+    if(!s) return;
+    pushHistory();
+    objects.push({t:'text', x:+textInput.dataset.x, y:+textInput.dataset.y, s:s, c:color, size:fontSize});
+    save(); draw();
+  }
+  textInput.addEventListener('keydown', function(e){
+    if(e.key==='Enter'){ e.preventDefault(); commitText(); }
+    if(e.key==='Escape'){ textInput.style.display='none'; }
+    e.stopPropagation();
+  });
+  textInput.addEventListener('blur', commitText);
+
+  // --- toolbar ---
+  function setTool(t){
+    tool=t;
+    document.querySelectorAll('[data-tool]').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===t); });
+    canvas.style.cursor = t==='text' ? 'text' : t==='eraser' ? 'cell' : 'crosshair';
+  }
+  document.querySelectorAll('[data-tool]').forEach(function(b){
+    b.addEventListener('click', function(){ setTool(b.dataset.tool); });
+  });
+  document.querySelectorAll('[data-color]').forEach(function(b){
+    b.addEventListener('click', function(){
+      color=b.dataset.color;
+      document.querySelectorAll('[data-color]').forEach(function(x){ x.classList.toggle('active', x===b); });
+      $('wb-color').value=color;
+    });
+  });
+  $('wb-color').addEventListener('input', function(){ color=this.value; });
+  $('wb-width').addEventListener('change', function(){ width=+this.value; });
+  $('wb-fontsize').addEventListener('change', function(){ fontSize=+this.value; });
+  $('wb-undo').addEventListener('click', undo);
+  $('wb-redo').addEventListener('click', redo);
+  $('wb-clear').addEventListener('click', function(){
+    if(!objects.length) return;
+    if(!confirm('Clear the whole whiteboard?')) return;
+    pushHistory(); objects=[]; save(); draw();
+  });
+  $('wb-download').addEventListener('click', function(){
+    var out=document.createElement('canvas');
+    out.width=canvas.width; out.height=canvas.height;
+    var octx=out.getContext('2d');
+    octx.fillStyle='#ffffff'; octx.fillRect(0,0,out.width,out.height);
+    octx.drawImage(canvas,0,0);
+    var a=document.createElement('a');
+    a.download='whiteboard.png';
+    a.href=out.toDataURL('image/png');
+    a.click();
+  });
+  document.addEventListener('keydown', function(e){
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
+    else if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==='y' || (e.key.toLowerCase()==='z' && e.shiftKey))){ e.preventDefault(); redo(); }
+  });
+
+  var resizeTimer=null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(resize, 150);
+  });
+
+  load();
+  setTool('pen');
+  updateUndoButtons();
+  resize();
+})();

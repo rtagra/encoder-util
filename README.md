@@ -26,9 +26,9 @@ To submit to Google:
 3. In Search Console: Sitemaps → add `https://rtagra.github.io/encoder-util/sitemap.xml` → Submit.
 4. Request indexing for the home page, then wait — Google usually indexes a small new site in days to a few weeks. Check coverage in Search Console, not by searching immediately.
 
-## Tools — 6 combined pages, 13 tools (11 as tabs, 2 as single pages)
+## Tools — 6 combined pages, 14 tools (11 as tabs, 3 as single pages)
 
-The top menu has 7 items: Home + 6 category pages. Each category page has a tab bar (`js/tabs.js`); clicking a tab shows that tool and updates the URL hash, so every tool is still directly linkable, e.g. `encoders.html#base64`. The home page is organised into the same 6 category sections, linking straight to each tool (by `#tab`, or by page for UUID and CIDR).
+The top menu has 8 items: Home + 7 category pages. Each category page has a tab bar (`js/tabs.js`); clicking a tab shows that tool and updates the URL hash, so every tool is still directly linkable, e.g. `encoders.html#base64`. The home page is organised into the same 7 category sections, linking straight to each tool (by `#tab`, or by page for UUID, CIDR and Whiteboard).
 
 | Page | Tab (`#hash`) | Tool JS | What it does |
 |---|---|---|---|
@@ -46,6 +46,7 @@ The top menu has 7 items: Home + 6 category pages. Each category page has a tab 
 | Regex & Date | `#date` | `js/date.js` | Date Formatter — format a date for Java, Python, JavaScript, Go, C# and PHP, with sample code |
 | IDs | — | `js/uuid.js` | UUID Generator — v4 random / v7 time-ordered, 1–100 at a time, hyphens + uppercase options (`ids.html`, single-tool page) |
 | Network | — | `js/cidr.js` | CIDR Calculator — IPv4 CIDR to network, broadcast, subnet/wildcard mask, usable hosts; check if an IP is in range (`network.html`, single-tool page) |
+| Whiteboard | — | `js/whiteboard.js` | Whiteboard — draw freehand, basic shapes (line / rectangle / ellipse), arrows and text; colour + stroke width, eraser, undo/redo (Ctrl+Z / Ctrl+Y), autosave to localStorage, download as PNG (`whiteboard.html`, single-tool page) |
 
 ### Tabs & redirects
 
