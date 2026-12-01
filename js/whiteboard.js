@@ -79,6 +79,18 @@
       ctx.stroke();
     }else if(o.t==='arrow'){
       drawArrow(o.x1,o.y1,o.x2,o.y2);
+    }else if(o.t==='diamond'){
+      var dx1=Math.min(o.x1,o.x2), dx2=Math.max(o.x1,o.x2), dy1=Math.min(o.y1,o.y2), dy2=Math.max(o.y1,o.y2);
+      ctx.beginPath();
+      ctx.moveTo((dx1+dx2)/2, dy1);
+      ctx.lineTo(dx2, (dy1+dy2)/2);
+      ctx.lineTo((dx1+dx2)/2, dy2);
+      ctx.lineTo(dx1, (dy1+dy2)/2);
+      ctx.closePath(); ctx.stroke();
+    }else if(o.t==='stickman'){
+      drawStickman(o.x1,o.y1,o.x2,o.y2);
+    }else if(o.t==='computer'){
+      drawLaptop(o.x1,o.y1,o.x2,o.y2);
     }else if(o.t==='text'){
       ctx.font=(o.size||20)+'px system-ui, sans-serif';
       ctx.fillText(o.s, o.x, o.y);
@@ -93,6 +105,38 @@
     ctx.moveTo(x2,y2);
     ctx.lineTo(x2-head*Math.cos(ang+0.42), y2-head*Math.sin(ang+0.42));
     ctx.stroke();
+  }
+  // Predrawn objects scale into the dragged box, like rect/ellipse.
+  function drawStickman(x1,y1,x2,y2){
+    var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
+    var cx=left+w/2, headR=Math.max(3, Math.min(w,h)*0.13);
+    var headCy=top+headR+h*0.02, shoulderY=headCy+headR+h*0.10, hipY=top+h*0.68;
+    var handY=shoulderY+h*0.14, feetY=top+h;
+    ctx.beginPath(); // head
+    ctx.arc(cx, headCy, headR, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); // body, arms, legs
+    ctx.moveTo(cx, shoulderY); ctx.lineTo(cx, hipY);
+    ctx.moveTo(cx, shoulderY); ctx.lineTo(left+w*0.18, handY);
+    ctx.moveTo(cx, shoulderY); ctx.lineTo(left+w*0.82, handY);
+    ctx.moveTo(cx, hipY); ctx.lineTo(left+w*0.22, feetY);
+    ctx.moveTo(cx, hipY); ctx.lineTo(left+w*0.78, feetY);
+    ctx.stroke();
+  }
+  function drawLaptop(x1,y1,x2,y2){
+    var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
+    // screen
+    ctx.strokeRect(left+w*0.08, top+h*0.05, w*0.84, h*0.57);
+    ctx.beginPath(); // webcam dot, cartoon touch
+    ctx.arc(left+w/2, top+h*0.11, Math.max(1.5, w*0.012), 0, Math.PI*2); ctx.fill();
+    // base: trapezoid flaring out at the bottom, with a trackpad notch
+    ctx.beginPath();
+    ctx.moveTo(left+w*0.06, top+h*0.72);
+    ctx.lineTo(left+w*0.94, top+h*0.72);
+    ctx.lineTo(left+w, top+h*0.92);
+    ctx.lineTo(left, top+h*0.92);
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(left+w*0.42, top+h*0.82); ctx.lineTo(left+w*0.58, top+h*0.82); ctx.stroke();
   }
 
   function pos(e){
@@ -118,7 +162,7 @@
       return p[0]>=o.x-r && p[0]<=o.x+w+r && p[1]>=o.y-(o.size||20)-r && p[1]<=o.y+r;
     }
     if(o.t==='line'||o.t==='arrow') return distToSeg(p[0],p[1],o.x1,o.y1,o.x2,o.y2)<=r;
-    if(o.t==='rect'){
+    if(o.t==='rect'||o.t==='diamond'||o.t==='stickman'||o.t==='computer'){
       // touch anywhere on or inside the outline erases it
       var x=Math.min(o.x1,o.x2)-r, y=Math.min(o.y1,o.y2)-r, w=Math.abs(o.x2-o.x1)+2*r, h=Math.abs(o.y2-o.y1)+2*r;
       return p[0]>=x && p[0]<=x+w && p[1]>=y && p[1]<=y+h;
@@ -200,6 +244,10 @@
     tool=t;
     document.querySelectorAll('[data-tool]').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===t); });
     canvas.style.cursor = t==='text' ? 'text' : t==='eraser' ? 'cell' : 'crosshair';
+    // Contextual controls: text size only for the Text tool, stroke width
+    // only for drawing tools. Colour stays visible for both.
+    $('wb-fontsize-wrap').style.display = t==='text' ? '' : 'none';
+    $('wb-width-wrap').style.display = (t!=='text' && t!=='eraser') ? '' : 'none';
   }
   document.querySelectorAll('[data-tool]').forEach(function(b){
     b.addEventListener('click', function(){ setTool(b.dataset.tool); });
