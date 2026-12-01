@@ -1,4 +1,4 @@
-# encoder-util
+# Tagra's Dev Utils
 
 Browser-only utilities. No server, no build step — everything runs in your browser. Page views are counted with Google Tag Manager (GTM-NWTM4N47); no input, secret or token is sent.
 
