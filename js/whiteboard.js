@@ -8,8 +8,9 @@
   var textInput=$('wb-text-input');
   var objects=[], undoStack=[], redoStack=[];
   var tool='pen', color='#111827', width=3, fontSize=20;
-  // Paint-bucket cursor for the Fill tool: a bucket emoji as an SVG data URI.
-  var BUCKET_CURSOR='url("data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2232%22%20height=%2232%22%3E%3Ctext%20y=%2226%22%20font-size=%2226%22%3E%F0%9F%AA%A3%3C/text%3E%3C/svg%3E") 8 8, pointer';
+  // Paint-bucket cursor for the Fill tool: a bucket emoji as an SVG data URI,
+  // tilted -45° so it looks like it is pouring; hotspot at the drip (4,12).
+  var BUCKET_CURSOR='url("data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2232%22%20height=%2232%22%3E%3Ctext%20x=%226%22%20y=%2224%22%20font-size=%2220%22%20transform=%22rotate%28-45%2016%2016%29%22%3E%F0%9F%AA%A3%3C/text%3E%3C/svg%3E") 4 12, pointer';
   var drawing=false, startPt=null, current=null, lastErasePt=null;
   var dpr=window.devicePixelRatio||1, cssW=0, cssH=560;
 
