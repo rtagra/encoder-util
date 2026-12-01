@@ -39,6 +39,9 @@
 <button class="secondary wb-tool" data-tool="computer" data-label="Laptop" aria-label="Laptop">💻</button>
 <button class="secondary wb-tool" data-tool="text" data-label="Text" aria-label="Text">T</button>
 <button class="secondary wb-tool" data-tool="eraser" data-label="Eraser" aria-label="Eraser">⌫</button>
+<button id="wb-fill" class="secondary wb-tool" data-label="Fill" aria-label="Fill shapes" aria-pressed="false">🪣</button>
+<div id="wb-width-wrap" style="margin-left:auto"><label for="wb-width">Stroke width</label><select id="wb-width"><option value="1">Fine (1)</option><option value="2">Thin (2)</option><option value="3" selected>Medium (3)</option><option value="5">Thick (5)</option><option value="8">Bold (8)</option></select></div>
+<div id="wb-fontsize-wrap" style="display:none;margin-left:auto"><label for="wb-fontsize">Text size</label><select id="wb-fontsize"><option value="16">16</option><option value="20" selected>20</option><option value="28">28</option><option value="36">36</option></select></div>
 </div>
 <div id="wb-tooltip" class="wb-tooltip" role="tooltip"></div>
 <div class="row">
@@ -52,10 +55,7 @@
 <button class="wb-swatch" data-color="#a78bfa" style="background:#a78bfa" title="Purple"></button>
 <button class="wb-swatch" data-color="#f472b6" style="background:#f472b6" title="Pink"></button>
 </span>
-<input type="color" id="wb-color" value="#111827" title="Custom colour" style="width:48px;padding:2px">
-<button id="wb-fill" class="secondary" data-label="Fill" aria-label="Fill shapes" aria-pressed="false">🪣</button></div>
-<div id="wb-width-wrap"><label for="wb-width">Stroke width</label><select id="wb-width"><option value="1">Fine (1)</option><option value="2">Thin (2)</option><option value="3" selected>Medium (3)</option><option value="5">Thick (5)</option><option value="8">Bold (8)</option></select></div>
-<div id="wb-fontsize-wrap" style="display:none"><label for="wb-fontsize">Text size</label><select id="wb-fontsize"><option value="16">16</option><option value="20" selected>20</option><option value="28">28</option><option value="36">36</option></select></div>
+<input type="color" id="wb-color" value="#111827" title="Custom colour" style="width:48px;padding:2px"></div>
 </div>
 <div class="wb-wrap"><canvas id="wb-canvas"></canvas><input id="wb-text-input" type="text" placeholder="Type text, Enter to place" autocomplete="off"></div>
 <div class="row wb-actions">
