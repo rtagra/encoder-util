@@ -7,7 +7,9 @@
   var canvas=$('wb-canvas'), ctx=canvas.getContext('2d');
   var textInput=$('wb-text-input');
   var objects=[], undoStack=[], redoStack=[];
-  var tool='pen', color='#111827', width=3, fontSize=20, fill=false;
+  var tool='pen', color='#111827', width=3, fontSize=20;
+  // Paint-bucket cursor for the Fill tool: a bucket emoji as an SVG data URI.
+  var BUCKET_CURSOR='url("data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2232%22%20height=%2232%22%3E%3Ctext%20y=%2226%22%20font-size=%2226%22%3E%F0%9F%AA%A3%3C/text%3E%3C/svg%3E") 8 8, pointer';
   var drawing=false, startPt=null, current=null, lastErasePt=null;
   var dpr=window.devicePixelRatio||1, cssW=0, cssH=560;
 
@@ -73,12 +75,12 @@
       ctx.beginPath(); ctx.moveTo(o.x1,o.y1); ctx.lineTo(o.x2,o.y2); ctx.stroke();
     }else if(o.t==='rect'){
       var rx=Math.min(o.x1,o.x2), ry=Math.min(o.y1,o.y2), rw=Math.abs(o.x2-o.x1), rh=Math.abs(o.y2-o.y1);
-      if(o.f) ctx.fillRect(rx,ry,rw,rh);
+      if(o.f){ ctx.fillStyle=o.fc||o.c; ctx.fillRect(rx,ry,rw,rh); }
       ctx.strokeRect(rx,ry,rw,rh);
     }else if(o.t==='ellipse'){
       ctx.beginPath();
       ctx.ellipse((o.x1+o.x2)/2, (o.y1+o.y2)/2, Math.abs(o.x2-o.x1)/2, Math.abs(o.y2-o.y1)/2, 0, 0, Math.PI*2);
-      if(o.f) ctx.fill();
+      if(o.f){ ctx.fillStyle=o.fc||o.c; ctx.fill(); }
       ctx.stroke();
     }else if(o.t==='arrow'){
       drawArrow(o.x1,o.y1,o.x2,o.y2);
@@ -90,7 +92,7 @@
       ctx.lineTo((dx1+dx2)/2, dy2);
       ctx.lineTo(dx1, (dy1+dy2)/2);
       ctx.closePath();
-      if(o.f) ctx.fill();
+      if(o.f){ ctx.fillStyle=o.fc||o.c; ctx.fill(); }
       ctx.stroke();
     }else if(o.t==='stickman'){
       drawStickman(o.x1,o.y1,o.x2,o.y2);
@@ -169,7 +171,6 @@
   }
   function newShape(type,p){
     var o={t:type, x1:p[0], y1:p[1], x2:p[0], y2:p[1], c:color, w:width};
-    if(fill && (type==='rect'||type==='ellipse'||type==='diamond')) o.f=true;
     return o;
   }
 
@@ -206,6 +207,34 @@
     if(objects.length!==before){ save(); draw(); } // save here: a single click-erase has no drag/pointerup
   }
 
+  // --- fill bucket: click a rectangle, ellipse or diamond to fill it ---
+  // Topmost shape wins; the fill uses the currently selected colour and
+  // leaves the outline colour alone (o.fc, falling back to o.c).
+  function shapeAt(p){
+    for(var i=objects.length-1;i>=0;i--){
+      var o=objects[i];
+      if(o.t!=='rect' && o.t!=='ellipse' && o.t!=='diamond') continue;
+      var x1=Math.min(o.x1,o.x2), x2=Math.max(o.x1,o.x2), y1=Math.min(o.y1,o.y2), y2=Math.max(o.y1,o.y2);
+      if(o.t==='rect'){
+        if(p[0]>=x1&&p[0]<=x2&&p[1]>=y1&&p[1]<=y2) return o;
+      }else if(o.t==='ellipse'){
+        var cx=(x1+x2)/2, cy=(y1+y2)/2, rx=(x2-x1)/2, ry=(y2-y1)/2;
+        if(rx>0&&ry>0&&Math.pow((p[0]-cx)/rx,2)+Math.pow((p[1]-cy)/ry,2)<=1) return o;
+      }else{ // diamond: |dx|/hw + |dy|/hh <= 1 (corners of the box are outside)
+        var dcx=(x1+x2)/2, dcy=(y1+y2)/2, hw=(x2-x1)/2, hh=(y2-y1)/2;
+        if(hw>0&&hh>0&&(Math.abs(p[0]-dcx)/hw+Math.abs(p[1]-dcy)/hh)<=1) return o;
+      }
+    }
+    return null;
+  }
+  function fillAt(p){
+    var o=shapeAt(p);
+    if(!o) return;
+    pushHistory();
+    o.f=true; o.fc=color;
+    save(); draw();
+  }
+
   // --- pointer handling ---
   canvas.addEventListener('pointerdown', function(e){
     e.preventDefault();
@@ -213,6 +242,7 @@
     var p=pos(e);
     if(tool==='text'){ placeTextInput(p); return; }
     if(tool==='eraser'){ pushHistory(); drawing=true; lastErasePt=p; eraseAt(p); return; }
+    if(tool==='fill'){ fillAt(p); return; }
     drawing=true; startPt=p;
     if(tool==='pen') current={t:'pen', pts:[p], c:color, w:width};
     else current=newShape(tool, p);
@@ -269,11 +299,11 @@
   function setTool(t){
     tool=t;
     document.querySelectorAll('[data-tool]').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===t); });
-    canvas.style.cursor = t==='text' ? 'text' : t==='eraser' ? 'cell' : 'crosshair';
+    canvas.style.cursor = t==='text' ? 'text' : t==='eraser' ? 'cell' : t==='fill' ? BUCKET_CURSOR : 'crosshair';
     // Contextual controls: text size only for the Text tool, stroke width
     // only for drawing tools. Colour stays visible for both.
     $('wb-fontsize-wrap').style.display = t==='text' ? '' : 'none';
-    $('wb-width-wrap').style.display = (t!=='text' && t!=='eraser') ? '' : 'none';
+    $('wb-width-wrap').style.display = (t!=='text' && t!=='eraser' && t!=='fill') ? '' : 'none';
   }
   document.querySelectorAll('[data-tool]').forEach(function(b){
     b.addEventListener('click', function(){ setTool(b.dataset.tool); });
@@ -286,11 +316,6 @@
     });
   });
   $('wb-color').addEventListener('input', function(){ color=this.value; });
-  $('wb-fill').addEventListener('click', function(){
-    fill=!fill;
-    this.classList.toggle('active', fill);
-    this.setAttribute('aria-pressed', String(fill));
-  });
   $('wb-width').addEventListener('change', function(){ width=+this.value; });
   $('wb-fontsize').addEventListener('change', function(){ fontSize=+this.value; });
   $('wb-undo').addEventListener('click', undo);
