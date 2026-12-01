@@ -7,7 +7,7 @@
   var canvas=$('wb-canvas'), ctx=canvas.getContext('2d');
   var textInput=$('wb-text-input');
   var objects=[], undoStack=[], redoStack=[];
-  var tool='pen', color='#111827', width=3, fontSize=20;
+  var tool='pen', color='#111827', width=3, fontSize=20, fill=false;
   var drawing=false, startPt=null, current=null, lastErasePt=null;
   var dpr=window.devicePixelRatio||1, cssW=0, cssH=560;
 
@@ -72,10 +72,13 @@
     }else if(o.t==='line'){
       ctx.beginPath(); ctx.moveTo(o.x1,o.y1); ctx.lineTo(o.x2,o.y2); ctx.stroke();
     }else if(o.t==='rect'){
-      ctx.strokeRect(Math.min(o.x1,o.x2), Math.min(o.y1,o.y2), Math.abs(o.x2-o.x1), Math.abs(o.y2-o.y1));
+      var rx=Math.min(o.x1,o.x2), ry=Math.min(o.y1,o.y2), rw=Math.abs(o.x2-o.x1), rh=Math.abs(o.y2-o.y1);
+      if(o.f) ctx.fillRect(rx,ry,rw,rh);
+      ctx.strokeRect(rx,ry,rw,rh);
     }else if(o.t==='ellipse'){
       ctx.beginPath();
       ctx.ellipse((o.x1+o.x2)/2, (o.y1+o.y2)/2, Math.abs(o.x2-o.x1)/2, Math.abs(o.y2-o.y1)/2, 0, 0, Math.PI*2);
+      if(o.f) ctx.fill();
       ctx.stroke();
     }else if(o.t==='arrow'){
       drawArrow(o.x1,o.y1,o.x2,o.y2);
@@ -86,7 +89,9 @@
       ctx.lineTo(dx2, (dy1+dy2)/2);
       ctx.lineTo((dx1+dx2)/2, dy2);
       ctx.lineTo(dx1, (dy1+dy2)/2);
-      ctx.closePath(); ctx.stroke();
+      ctx.closePath();
+      if(o.f) ctx.fill();
+      ctx.stroke();
     }else if(o.t==='stickman'){
       drawStickman(o.x1,o.y1,o.x2,o.y2);
     }else if(o.t==='computer'){
@@ -123,20 +128,39 @@
     ctx.stroke();
   }
   function drawLaptop(x1,y1,x2,y2){
+    var saveW=ctx.lineWidth; ctx.lineWidth=1; // thin outline like the reference, whatever width is selected
     var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
-    // screen
-    ctx.strokeRect(left+w*0.08, top+h*0.05, w*0.84, h*0.57);
-    ctx.beginPath(); // webcam dot, cartoon touch
-    ctx.arc(left+w/2, top+h*0.11, Math.max(1.5, w*0.012), 0, Math.PI*2); ctx.fill();
-    // base: trapezoid flaring out at the bottom, with a trackpad notch
+    // screen: rounded corners, plain outline like the reference
+    strokeRoundRect(left+w*0.08, top+h*0.04, w*0.84, h*0.62, Math.min(w,h)*0.05);
+    // base: thin trapezoid flaring out at the bottom, with a small
+    // centred notch cut into the top edge
+    var bx1=left+w*0.04, bx2=left+w*0.96, by1=top+h*0.74, by2=top+h*0.86;
+    var nw=w*0.08, nd=h*0.035, ncx=left+w/2;
     ctx.beginPath();
-    ctx.moveTo(left+w*0.06, top+h*0.72);
-    ctx.lineTo(left+w*0.94, top+h*0.72);
-    ctx.lineTo(left+w, top+h*0.92);
-    ctx.lineTo(left, top+h*0.92);
+    ctx.moveTo(bx1, by1);
+    ctx.lineTo(ncx-nw, by1);
+    ctx.lineTo(ncx-nw, by1+nd);
+    ctx.lineTo(ncx+nw, by1+nd);
+    ctx.lineTo(ncx+nw, by1);
+    ctx.lineTo(bx2, by1);
+    ctx.lineTo(left+w, by2);
+    ctx.lineTo(left, by2);
     ctx.closePath(); ctx.stroke();
+    ctx.lineWidth=saveW;
+  }
+  function strokeRoundRect(x, y, w, h, r){
+    r=Math.max(0, Math.min(r, w/2, h/2));
     ctx.beginPath();
-    ctx.moveTo(left+w*0.42, top+h*0.82); ctx.lineTo(left+w*0.58, top+h*0.82); ctx.stroke();
+    ctx.moveTo(x+r, y);
+    ctx.lineTo(x+w-r, y);
+    ctx.arcTo(x+w, y, x+w, y+r, r);
+    ctx.lineTo(x+w, y+h-r);
+    ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+    ctx.lineTo(x+r, y+h);
+    ctx.arcTo(x, y+h, x, y+h-r, r);
+    ctx.lineTo(x, y+r);
+    ctx.arcTo(x, y, x+r, y, r);
+    ctx.closePath(); ctx.stroke();
   }
 
   function pos(e){
@@ -144,7 +168,9 @@
     return [e.clientX-r.left, e.clientY-r.top];
   }
   function newShape(type,p){
-    return {t:type, x1:p[0], y1:p[1], x2:p[0], y2:p[1], c:color, w:width};
+    var o={t:type, x1:p[0], y1:p[1], x2:p[0], y2:p[1], c:color, w:width};
+    if(fill && (type==='rect'||type==='ellipse'||type==='diamond')) o.f=true;
+    return o;
   }
 
   // --- eraser: removes any object the pointer touches ---
@@ -260,6 +286,11 @@
     });
   });
   $('wb-color').addEventListener('input', function(){ color=this.value; });
+  $('wb-fill').addEventListener('click', function(){
+    fill=!fill;
+    this.classList.toggle('active', fill);
+    this.setAttribute('aria-pressed', String(fill));
+  });
   $('wb-width').addEventListener('change', function(){ width=+this.value; });
   $('wb-fontsize').addEventListener('change', function(){ fontSize=+this.value; });
   $('wb-undo').addEventListener('click', undo);
