@@ -236,6 +236,42 @@
     save(); draw();
   }
 
+  // --- comments: dog-ear in the corner opens the comments list ---
+  // Stored separately from the drawing objects, under their own key, so
+  // the board model and undo history are untouched.
+  var COMMENT_KEY='encoder-util-whiteboard-comments-v1';
+  var comments=[];
+  function loadComments(){
+    try{ var raw=localStorage.getItem(COMMENT_KEY); if(raw){ var p=JSON.parse(raw); if(Array.isArray(p)) comments=p; } }catch(e){ comments=[]; }
+  }
+  function saveComments(){
+    try{ localStorage.setItem(COMMENT_KEY, JSON.stringify(comments)); }catch(e){ /* storage full/blocked — comments still work in memory */ }
+  }
+  function commentTime(ts){
+    try{ return new Date(ts).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; }
+  }
+  function renderComments(){
+    var list=$('wb-comment-list'); if(!list) return;
+    list.innerHTML='';
+    comments.forEach(function(c){
+      var li=document.createElement('li');
+      var txt=document.createElement('span'); txt.className='wb-comment-text'; txt.textContent=c.text;
+      var time=document.createElement('span'); time.className='wb-comment-time'; time.textContent=commentTime(c.ts);
+      var del=document.createElement('button'); del.className='secondary wb-comment-del'; del.textContent='✕'; del.setAttribute('data-del', c.id); del.setAttribute('aria-label','Delete comment');
+      li.appendChild(txt); li.appendChild(time); li.appendChild(del);
+      list.appendChild(li);
+    });
+    var badge=$('wb-comment-count');
+    if(badge){ badge.style.display=comments.length?'':'none'; badge.textContent=String(comments.length); }
+  }
+  function addComment(){
+    var input=$('wb-comment-input'); if(!input) return;
+    var s=input.value.trim(); if(!s) return;
+    comments.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36), text:s, ts:Date.now()});
+    input.value='';
+    saveComments(); renderComments();
+  }
+
   // --- pointer handling ---
   canvas.addEventListener('pointerdown', function(e){
     e.preventDefault();
@@ -317,6 +353,22 @@
     });
   });
   $('wb-color').addEventListener('input', function(){ color=this.value; });
+  $('wb-dogear').addEventListener('click', function(){
+    var p=$('wb-comments'); if(!p) return;
+    p.style.display = p.style.display==='none' ? 'block' : 'none';
+  });
+  $('wb-comment-close').addEventListener('click', function(){ $('wb-comments').style.display='none'; });
+  $('wb-comment-add').addEventListener('click', addComment);
+  $('wb-comment-input').addEventListener('keydown', function(e){
+    if(e.key==='Enter'){ e.preventDefault(); addComment(); }
+  });
+  $('wb-comment-list').addEventListener('click', function(e){
+    var t=e.target;
+    var id=t && t.getAttribute ? t.getAttribute('data-del') : null;
+    if(!id) return;
+    comments=comments.filter(function(c){ return c.id!==id; });
+    saveComments(); renderComments();
+  });
   $('wb-width').addEventListener('change', function(){ width=+this.value; });
   $('wb-fontsize').addEventListener('change', function(){ fontSize=+this.value; });
   $('wb-undo').addEventListener('click', undo);
@@ -349,6 +401,7 @@
   });
 
   load();
+  loadComments(); renderComments();
   setTool('pen');
   // Hover labels: buttons are icon-only; the label pops up for 1 second.
   var tip=document.getElementById('wb-tooltip'), tipTimer=null;
