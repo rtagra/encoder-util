@@ -99,8 +99,8 @@
       ctx.stroke();
     }else if(o.t==='stickman'){
       drawStickman(o.x1,o.y1,o.x2,o.y2);
-    }else if(o.t==='computer'){
-      drawLaptop(o.x1,o.y1,o.x2,o.y2);
+    }else if(o.t==='workstation'||o.t==='computer'){ // 'computer' is the old laptop type on saved boards
+      drawWorkstation(o.x1,o.y1,o.x2,o.y2);
     }else if(o.t==='cylinder'){
       drawCylinder(o.x1,o.y1,o.x2,o.y2, o.f?(o.fc||o.c):null);
     }else if(o.t==='cloud'){
@@ -177,25 +177,32 @@
     ctx.moveTo(cx, hipY); ctx.lineTo(left+w*0.78, feetY);
     ctx.stroke();
   }
-  function drawLaptop(x1,y1,x2,y2){
-    var saveW=ctx.lineWidth; ctx.lineWidth=1; // thin outline like the reference, whatever width is selected
+  // Workstation (desktop PC): monitor on a stand with a keyboard slab,
+  // plus a tower with a drive slot and a power dot. Thin outline like
+  // the laptop it replaces, whatever width is selected.
+  function drawWorkstation(x1,y1,x2,y2){
+    var saveW=ctx.lineWidth; ctx.lineWidth=1;
     var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
-    // screen: rounded corners, plain outline like the reference
-    strokeRoundRect(left+w*0.08, top+h*0.04, w*0.84, h*0.62, Math.min(w,h)*0.05);
-    // base: thin trapezoid flaring out at the bottom, with a small
-    // centred notch cut into the top edge
-    var bx1=left+w*0.04, bx2=left+w*0.96, by1=top+h*0.74, by2=top+h*0.86;
-    var nw=w*0.08, nd=h*0.035, ncx=left+w/2;
+    // monitor screen: rounded corners
+    strokeRoundRect(left+w*0.04, top+h*0.04, w*0.52, h*0.48, Math.min(w,h)*0.04);
+    // stand neck + base
     ctx.beginPath();
-    ctx.moveTo(bx1, by1);
-    ctx.lineTo(ncx-nw, by1);
-    ctx.lineTo(ncx-nw, by1+nd);
-    ctx.lineTo(ncx+nw, by1+nd);
-    ctx.lineTo(ncx+nw, by1);
-    ctx.lineTo(bx2, by1);
-    ctx.lineTo(left+w, by2);
-    ctx.lineTo(left, by2);
-    ctx.closePath(); ctx.stroke();
+    ctx.moveTo(left+w*0.30, top+h*0.52);
+    ctx.lineTo(left+w*0.30, top+h*0.68);
+    ctx.moveTo(left+w*0.18, top+h*0.68);
+    ctx.lineTo(left+w*0.42, top+h*0.68);
+    ctx.stroke();
+    // keyboard slab
+    strokeRoundRect(left+w*0.06, top+h*0.76, w*0.48, h*0.10, Math.min(w,h)*0.03);
+    // tower with a drive slot and a power dot
+    ctx.strokeRect(left+w*0.64, top+h*0.28, w*0.32, h*0.58);
+    ctx.beginPath();
+    ctx.moveTo(left+w*0.68, top+h*0.38);
+    ctx.lineTo(left+w*0.92, top+h*0.38);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(left+w*0.70, top+h*0.46, Math.min(w,h)*0.015, 0, Math.PI*2);
+    ctx.stroke();
     ctx.lineWidth=saveW;
   }
   function strokeRoundRect(x, y, w, h, r){
@@ -288,7 +295,7 @@
       return p[0]>=o.x-r && p[0]<=o.x+b.w+r && p[1]>=o.y-r && p[1]<=o.y+b.h+r;
     }
     if(o.t==='line'||o.t==='arrow') return distToSeg(p[0],p[1],o.x1,o.y1,o.x2,o.y2)<=r;
-    if(o.t==='rect'||o.t==='diamond'||o.t==='stickman'||o.t==='computer'||o.t==='cylinder'||o.t==='cloud'){
+    if(o.t==='rect'||o.t==='diamond'||o.t==='stickman'||o.t==='workstation'||o.t==='computer'||o.t==='cylinder'||o.t==='cloud'){
       // touch anywhere on or inside the outline erases it
       var x=Math.min(o.x1,o.x2)-r, y=Math.min(o.y1,o.y2)-r, w=Math.abs(o.x2-o.x1)+2*r, h=Math.abs(o.y2-o.y1)+2*r;
       return p[0]>=x && p[0]<=x+w && p[1]>=y && p[1]<=y+h;
