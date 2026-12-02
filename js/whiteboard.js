@@ -1,7 +1,7 @@
 // encoder-util — Whiteboard. All client-side, nothing leaves the browser.
-// Vector model: every stroke / shape / text is an object, redrawn on each
-// change. Undo/redo are snapshots of the object list; the board autosaves
-// to localStorage and is restored on load.
+// Vector model: every stroke / shape / text / comment is an object, redrawn
+// on each change. Undo/redo are snapshots of the object list; the board
+// autosaves to localStorage and is restored on load.
 (function(){
   var KEY='encoder-util-whiteboard-v1';
   var canvas=$('wb-canvas'), ctx=canvas.getContext('2d');
@@ -102,7 +102,45 @@
     }else if(o.t==='text'){
       ctx.font=(o.size||20)+'px system-ui, sans-serif';
       ctx.fillText(o.s, o.x, o.y);
+    }else if(o.t==='comment'){
+      drawComment(o);
     }
+  }
+  // Comments: a little sticky note — pale yellow box with a folded
+  // (dog-eared) top-right corner. Text wraps at COMMENT_MAXW; the box
+  // sizes itself to the wrapped lines.
+  var COMMENT_FONT=14, COMMENT_PAD=10, COMMENT_MAXW=220, COMMENT_FOLD=12, COMMENT_LINE=COMMENT_FONT+4;
+  function wrapComment(s){
+    ctx.font=COMMENT_FONT+'px system-ui, sans-serif';
+    var words=String(s).split(/\s+/), lines=[], line='';
+    words.forEach(function(w){
+      var t=line?line+' '+w:w;
+      if(ctx.measureText(t).width<=COMMENT_MAXW || !line) line=t;
+      else { lines.push(line); line=w; }
+    });
+    if(line) lines.push(line);
+    return lines;
+  }
+  function commentBox(o){
+    var lines=wrapComment(o.s), w=0;
+    lines.forEach(function(l){ w=Math.max(w, ctx.measureText(l).width); });
+    return {lines:lines, w:Math.ceil(w)+COMMENT_PAD*2, h:lines.length*COMMENT_LINE+COMMENT_PAD*2};
+  }
+  function drawComment(o){
+    var b=commentBox(o), x=o.x, y=o.y, w=b.w, h=b.h, f=COMMENT_FOLD;
+    ctx.fillStyle='#fef9c3';
+    ctx.beginPath();
+    ctx.moveTo(x,y); ctx.lineTo(x+w-f,y); ctx.lineTo(x+w,y+f);
+    ctx.lineTo(x+w,y+h); ctx.lineTo(x,y+h); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle='#d4a017'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle='#fde68a'; // the folded corner
+    ctx.beginPath(); ctx.moveTo(x+w-f,y); ctx.lineTo(x+w,y+f); ctx.lineTo(x+w,y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#d4a017';
+    ctx.beginPath(); ctx.moveTo(x+w-f,y); ctx.lineTo(x+w,y+f); ctx.stroke();
+    ctx.fillStyle='#111827';
+    ctx.font=COMMENT_FONT+'px system-ui, sans-serif';
+    b.lines.forEach(function(l,i){ ctx.fillText(l, x+COMMENT_PAD, y+COMMENT_PAD+COMMENT_FONT+i*COMMENT_LINE); });
   }
   function drawArrow(x1,y1,x2,y2){
     var ang=Math.atan2(y2-y1, x2-x1), head=14;
@@ -189,6 +227,10 @@
       var w=ctx.measureText(o.s).width;
       return p[0]>=o.x-r && p[0]<=o.x+w+r && p[1]>=o.y-(o.size||20)-r && p[1]<=o.y+r;
     }
+    if(o.t==='comment'){
+      var b=commentBox(o);
+      return p[0]>=o.x-r && p[0]<=o.x+b.w+r && p[1]>=o.y-r && p[1]<=o.y+b.h+r;
+    }
     if(o.t==='line'||o.t==='arrow') return distToSeg(p[0],p[1],o.x1,o.y1,o.x2,o.y2)<=r;
     if(o.t==='rect'||o.t==='diamond'||o.t==='stickman'||o.t==='computer'){
       // touch anywhere on or inside the outline erases it
@@ -236,48 +278,12 @@
     save(); draw();
   }
 
-  // --- comments: dog-ear in the corner opens the comments list ---
-  // Stored separately from the drawing objects, under their own key, so
-  // the board model and undo history are untouched.
-  var COMMENT_KEY='encoder-util-whiteboard-comments-v1';
-  var comments=[];
-  function loadComments(){
-    try{ var raw=localStorage.getItem(COMMENT_KEY); if(raw){ var p=JSON.parse(raw); if(Array.isArray(p)) comments=p; } }catch(e){ comments=[]; }
-  }
-  function saveComments(){
-    try{ localStorage.setItem(COMMENT_KEY, JSON.stringify(comments)); }catch(e){ /* storage full/blocked — comments still work in memory */ }
-  }
-  function commentTime(ts){
-    try{ return new Date(ts).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; }
-  }
-  function renderComments(){
-    var list=$('wb-comment-list'); if(!list) return;
-    list.innerHTML='';
-    comments.forEach(function(c){
-      var li=document.createElement('li');
-      var txt=document.createElement('span'); txt.className='wb-comment-text'; txt.textContent=c.text;
-      var time=document.createElement('span'); time.className='wb-comment-time'; time.textContent=commentTime(c.ts);
-      var del=document.createElement('button'); del.className='secondary wb-comment-del'; del.textContent='✕'; del.setAttribute('data-del', c.id); del.setAttribute('aria-label','Delete comment');
-      li.appendChild(txt); li.appendChild(time); li.appendChild(del);
-      list.appendChild(li);
-    });
-    var badge=$('wb-comment-count');
-    if(badge){ badge.style.display=comments.length?'':'none'; badge.textContent=String(comments.length); }
-  }
-  function addComment(){
-    var input=$('wb-comment-input'); if(!input) return;
-    var s=input.value.trim(); if(!s) return;
-    comments.push({id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36), text:s, ts:Date.now()});
-    input.value='';
-    saveComments(); renderComments();
-  }
-
   // --- pointer handling ---
   canvas.addEventListener('pointerdown', function(e){
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     var p=pos(e);
-    if(tool==='text'){ placeTextInput(p); return; }
+    if(tool==='text'||tool==='comment'){ placeTextInput(p); return; }
     if(tool==='eraser'){ pushHistory(); drawing=true; lastErasePt=p; eraseAt(p); return; }
     if(tool==='fill'){ fillAt(p); return; }
     drawing=true; startPt=p;
@@ -305,13 +311,17 @@
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', function(){ drawing=false; current=null; draw(); });
 
-  // --- text: click places a small input; Enter / click away commits it ---
+  // --- text / comment: click places a small input; Enter / click away commits it ---
+  // The same floating input serves both: text places plain text, comment
+  // drops a dog-eared note (fixed 14px, dark text on pale yellow).
   function placeTextInput(p){
+    var isComment=tool==='comment';
+    textInput.dataset.mode=isComment?'comment':'text';
     textInput.style.display='block';
     textInput.style.left=p[0]+'px';
-    textInput.style.top=(p[1]-fontSize)+'px';
-    textInput.style.fontSize=fontSize+'px';
-    textInput.style.color=color;
+    textInput.style.top=(p[1]-(isComment?COMMENT_FONT:fontSize))+'px';
+    textInput.style.fontSize=(isComment?COMMENT_FONT:fontSize)+'px';
+    textInput.style.color=isComment?'#111827':color;
     textInput.value='';
     textInput.dataset.x=p[0]; textInput.dataset.y=p[1];
     textInput.focus();
@@ -322,7 +332,11 @@
     textInput.style.display='none';
     if(!s) return;
     pushHistory();
-    objects.push({t:'text', x:+textInput.dataset.x, y:+textInput.dataset.y, s:s, c:color, size:fontSize});
+    if(textInput.dataset.mode==='comment'){
+      objects.push({t:'comment', x:+textInput.dataset.x, y:+textInput.dataset.y, s:s, c:'#111827'});
+    }else{
+      objects.push({t:'text', x:+textInput.dataset.x, y:+textInput.dataset.y, s:s, c:color, size:fontSize});
+    }
     save(); draw();
   }
   textInput.addEventListener('keydown', function(e){
@@ -336,11 +350,11 @@
   function setTool(t){
     tool=t;
     document.querySelectorAll('[data-tool]').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===t); });
-    canvas.style.cursor = t==='text' ? 'text' : t==='eraser' ? 'cell' : t==='fill' ? BUCKET_CURSOR : 'crosshair';
+    canvas.style.cursor = (t==='text'||t==='comment') ? 'text' : t==='eraser' ? 'cell' : t==='fill' ? BUCKET_CURSOR : 'crosshair';
     // Contextual controls: text size only for the Text tool, stroke width
     // only for drawing tools. Colour stays visible for both.
     $('wb-fontsize-wrap').style.display = t==='text' ? '' : 'none';
-    $('wb-width-wrap').style.display = (t!=='text' && t!=='eraser' && t!=='fill') ? '' : 'none';
+    $('wb-width-wrap').style.display = (t!=='text' && t!=='eraser' && t!=='fill' && t!=='comment') ? '' : 'none';
   }
   document.querySelectorAll('[data-tool]').forEach(function(b){
     b.addEventListener('click', function(){ setTool(b.dataset.tool); });
@@ -353,22 +367,6 @@
     });
   });
   $('wb-color').addEventListener('input', function(){ color=this.value; });
-  $('wb-dogear').addEventListener('click', function(){
-    var p=$('wb-comments'); if(!p) return;
-    p.style.display = p.style.display==='none' ? 'block' : 'none';
-  });
-  $('wb-comment-close').addEventListener('click', function(){ $('wb-comments').style.display='none'; });
-  $('wb-comment-add').addEventListener('click', addComment);
-  $('wb-comment-input').addEventListener('keydown', function(e){
-    if(e.key==='Enter'){ e.preventDefault(); addComment(); }
-  });
-  $('wb-comment-list').addEventListener('click', function(e){
-    var t=e.target;
-    var id=t && t.getAttribute ? t.getAttribute('data-del') : null;
-    if(!id) return;
-    comments=comments.filter(function(c){ return c.id!==id; });
-    saveComments(); renderComments();
-  });
   $('wb-width').addEventListener('change', function(){ width=+this.value; });
   $('wb-fontsize').addEventListener('change', function(){ fontSize=+this.value; });
   $('wb-undo').addEventListener('click', undo);
@@ -401,7 +399,6 @@
   });
 
   load();
-  loadComments(); renderComments();
   setTool('pen');
   // Hover labels: buttons are icon-only; the label pops up for 1 second.
   var tip=document.getElementById('wb-tooltip'), tipTimer=null;
