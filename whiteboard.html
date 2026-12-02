@@ -57,14 +57,21 @@
 </span>
 <input type="color" id="wb-color" value="#111827" title="Custom colour" style="width:48px;padding:2px"></div>
 </div>
-<div class="wb-wrap"><canvas id="wb-canvas"></canvas><input id="wb-text-input" type="text" placeholder="Type text, Enter to place" autocomplete="off"></div>
+<div class="wb-wrap"><canvas id="wb-canvas"></canvas><input id="wb-text-input" type="text" placeholder="Type text, Enter to place" autocomplete="off">
+<button id="wb-dogear" class="wb-dogear" data-label="Comments" aria-label="Comments"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M40 0 L14 0 L40 26 Z" fill="#e0f2fe" stroke="#94a3b8" stroke-width="1"/><path d="M14 0 L40 26" stroke="#64748b" stroke-width="1"/><text x="31" y="11" font-size="11" text-anchor="middle">💬</text></svg><span id="wb-comment-count" class="wb-comment-count" style="display:none">0</span></button>
+<div id="wb-comments" class="wb-comments" style="display:none">
+<div class="wb-comments-head"><strong>Comments</strong><button id="wb-comment-close" class="secondary wb-comment-close" aria-label="Close comments">✕</button></div>
+<ul id="wb-comment-list" class="wb-comment-list"></ul>
+<div class="wb-comment-add"><input id="wb-comment-input" type="text" placeholder="Write a comment…" maxlength="500"><button id="wb-comment-add" class="secondary">Add</button></div>
+</div>
+</div>
 <div class="row wb-actions">
 <button id="wb-undo" class="secondary" data-label="Undo" aria-label="Undo">↩</button>
 <button id="wb-redo" class="secondary" data-label="Redo" aria-label="Redo">↪</button>
 <button id="wb-download" data-label="Download PNG" aria-label="Download PNG">⬇</button>
 <button id="wb-clear" class="secondary" data-label="Clear board" aria-label="Clear board">🗑</button>
 </div>
-<p class="muted">Freehand, lines, rectangles, ellipses, diamonds, arrows, stickmen, laptops and text — click a tool, then drag on the board to draw it. Text: click where it goes, type, press Enter. Fill: click the bucket, then click a rectangle, ellipse or diamond to fill it with the selected colour. Stroke width shows while a drawing tool is active, text size while the Text tool is active. Shortcuts: Ctrl+Z undo, Ctrl+Y redo. Your board autosaves in this browser and is restored when you come back. Download PNG exports it on a white background. Nothing leaves your browser.</p>
+<p class="muted">Freehand, lines, rectangles, ellipses, diamonds, arrows, stickmen, laptops and text — click a tool, then drag on the board to draw it. Text: click where it goes, type, press Enter. Fill: click the bucket, then click a rectangle, ellipse or diamond to fill it with the selected colour. Comments: click the folded corner at the top right of the board to open the comments list. Stroke width shows while a drawing tool is active, text size while the Text tool is active. Shortcuts: Ctrl+Z undo, Ctrl+Y redo. Your board autosaves in this browser and is restored when you come back. Download PNG exports it on a white background. Nothing leaves your browser.</p>
 </div>
 </main>
 <script src="js/common.js"></script><script src="js/whiteboard.js"></script><footer class="muted">Tagra's Dev Utils · <a href="https://github.com/rtagra/encoder-util">View source on GitHub</a> · Free browser-only tools — no server, nothing you type leaves your browser</footer></body></html>

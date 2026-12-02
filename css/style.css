@@ -60,4 +60,18 @@ pre{white-space:pre-wrap;word-break:break-all;background:#0b1220;padding:12px;bo
 .wb-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
 #wb-text-input{display:none;position:absolute;z-index:2;width:220px;padding:4px 8px;background:#ffffff;color:#0f172a;border:1px solid var(--accent);border-radius:6px}
 .wb-tooltip{display:none;position:fixed;z-index:10;padding:4px 8px;background:#0f172a;color:#f8fafc;border:1px solid var(--border);border-radius:6px;font-size:13px;pointer-events:none;white-space:nowrap}
+.wb-dogear{position:absolute;top:0;right:0;z-index:3;width:40px;height:40px;padding:0;border:none;background:transparent;cursor:pointer}
+.wb-dogear svg{display:block}
+.wb-comment-count{position:absolute;top:1px;left:1px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:#082f49;font-size:12px;font-weight:700;line-height:18px;text-align:center}
+.wb-comments{position:absolute;top:44px;right:8px;z-index:4;width:300px;max-width:calc(100% - 16px);max-height:340px;overflow:auto;background:#ffffff;color:#0f172a;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px}
+.wb-comments-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.wb-comment-close{padding:2px 8px;font-size:14px}
+.wb-comment-list{list-style:none;margin:0 0 8px;padding:0}
+.wb-comment-list li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #e5e7eb;font-size:14px}
+.wb-comment-list li:last-child{border-bottom:none}
+.wb-comment-text{flex:1;word-break:break-word}
+.wb-comment-time{color:#64748b;font-size:12px;white-space:nowrap}
+.wb-comment-del{padding:2px 7px;font-size:13px}
+.wb-comment-add{display:flex;gap:6px}
+.wb-comment-add input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px}
 button:disabled{opacity:.4;cursor:default}
