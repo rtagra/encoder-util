@@ -236,20 +236,22 @@
     if(fill){ ctx.fillStyle=fill; ctx.fill(); }
     ctx.stroke();
   }
-  // Cloud: four quadratic bumps over a flat bottom, all in box fractions.
+  // Cloud: two round bumps like a classic cloud icon — a big dome on the
+  // left, a smaller bump on the right, flat bottom. Each dome is drawn in
+  // two halves so the tops come out round, not pointy; the bottom stays
+  // closed so the fill bucket can fill the cloud.
   function drawCloudPath(x1,y1,x2,y2){
     var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
     var X=function(f){ return left+w*f; }, Y=function(f){ return top+h*f; };
     ctx.beginPath();
-    ctx.moveTo(X(0.06), Y(0.78));
-    ctx.quadraticCurveTo(X(0.00), Y(0.62), X(0.08), Y(0.56));
-    ctx.quadraticCurveTo(X(0.10), Y(0.36), X(0.24), Y(0.44));
-    ctx.quadraticCurveTo(X(0.30), Y(0.12), X(0.50), Y(0.26));
-    ctx.quadraticCurveTo(X(0.58), Y(0.10), X(0.72), Y(0.28));
-    ctx.quadraticCurveTo(X(0.84), Y(0.16), X(0.90), Y(0.38));
-    ctx.quadraticCurveTo(X(0.99), Y(0.48), X(0.94), Y(0.62));
-    ctx.quadraticCurveTo(X(0.96), Y(0.78), X(0.82), Y(0.78));
-    ctx.lineTo(X(0.06), Y(0.78));
+    ctx.moveTo(X(0.08), Y(0.90));
+    ctx.quadraticCurveTo(X(0.02), Y(0.70), X(0.10), Y(0.58));
+    ctx.quadraticCurveTo(X(0.14), Y(0.10), X(0.34), Y(0.06));
+    ctx.quadraticCurveTo(X(0.54), Y(0.02), X(0.52), Y(0.36));
+    ctx.quadraticCurveTo(X(0.60), Y(0.24), X(0.70), Y(0.22));
+    ctx.quadraticCurveTo(X(0.80), Y(0.20), X(0.88), Y(0.55));
+    ctx.quadraticCurveTo(X(0.98), Y(0.68), X(0.92), Y(0.90));
+    ctx.lineTo(X(0.08), Y(0.90));
     ctx.closePath();
   }
   function drawCloud(x1,y1,x2,y2, fill){
