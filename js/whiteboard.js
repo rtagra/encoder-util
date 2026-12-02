@@ -101,6 +101,10 @@
       drawStickman(o.x1,o.y1,o.x2,o.y2);
     }else if(o.t==='computer'){
       drawLaptop(o.x1,o.y1,o.x2,o.y2);
+    }else if(o.t==='cylinder'){
+      drawCylinder(o.x1,o.y1,o.x2,o.y2, o.f?(o.fc||o.c):null);
+    }else if(o.t==='cloud'){
+      drawCloud(o.x1,o.y1,o.x2,o.y2, o.f?(o.fc||o.c):null);
     }else if(o.t==='text'){
       ctx.font=(o.size||20)+'px system-ui, sans-serif';
       ctx.fillText(o.s, o.x, o.y);
@@ -208,6 +212,51 @@
     ctx.arcTo(x, y, x+r, y, r);
     ctx.closePath(); ctx.stroke();
   }
+  // Cylinder (database): shallow top ellipse, straight sides, bottom arc.
+  // The body is stroked open at the top — the top ellipse's front arc is
+  // the rim — so no straight chord cuts across it. Filling the open body
+  // path is fine: fill() closes it along the chord, and the separately
+  // filled top ellipse covers the rest.
+  function cylinderGeom(x1,y1,x2,y2){
+    var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
+    var rx=w/2, ry=Math.max(2, Math.min(h*0.18, w*0.28));
+    return {left:left, right:left+w, cx:left+w/2, rx:rx, ry:ry, topCy:top+ry, botCy:top+h-ry};
+  }
+  function drawCylinder(x1,y1,x2,y2, fill){
+    var g=cylinderGeom(x1,y1,x2,y2);
+    ctx.beginPath();
+    ctx.moveTo(g.left, g.topCy);
+    ctx.lineTo(g.left, g.botCy);
+    ctx.ellipse(g.cx, g.botCy, g.rx, g.ry, 0, Math.PI, 0, true); // front bottom arc
+    ctx.lineTo(g.right, g.topCy);
+    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.topCy, g.rx, g.ry, 0, 0, Math.PI*2);
+    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+    ctx.stroke();
+  }
+  // Cloud: four quadratic bumps over a flat bottom, all in box fractions.
+  function drawCloudPath(x1,y1,x2,y2){
+    var left=Math.min(x1,x2), top=Math.min(y1,y2), w=Math.abs(x2-x1), h=Math.abs(y2-y1);
+    var X=function(f){ return left+w*f; }, Y=function(f){ return top+h*f; };
+    ctx.beginPath();
+    ctx.moveTo(X(0.06), Y(0.78));
+    ctx.quadraticCurveTo(X(0.00), Y(0.62), X(0.08), Y(0.56));
+    ctx.quadraticCurveTo(X(0.10), Y(0.36), X(0.24), Y(0.44));
+    ctx.quadraticCurveTo(X(0.30), Y(0.12), X(0.50), Y(0.26));
+    ctx.quadraticCurveTo(X(0.58), Y(0.10), X(0.72), Y(0.28));
+    ctx.quadraticCurveTo(X(0.84), Y(0.16), X(0.90), Y(0.38));
+    ctx.quadraticCurveTo(X(0.99), Y(0.48), X(0.94), Y(0.62));
+    ctx.quadraticCurveTo(X(0.96), Y(0.78), X(0.82), Y(0.78));
+    ctx.lineTo(X(0.06), Y(0.78));
+    ctx.closePath();
+  }
+  function drawCloud(x1,y1,x2,y2, fill){
+    drawCloudPath(x1,y1,x2,y2);
+    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+    ctx.stroke();
+  }
 
   function pos(e){
     var r=canvas.getBoundingClientRect();
@@ -237,7 +286,7 @@
       return p[0]>=o.x-r && p[0]<=o.x+b.w+r && p[1]>=o.y-r && p[1]<=o.y+b.h+r;
     }
     if(o.t==='line'||o.t==='arrow') return distToSeg(p[0],p[1],o.x1,o.y1,o.x2,o.y2)<=r;
-    if(o.t==='rect'||o.t==='diamond'||o.t==='stickman'||o.t==='computer'){
+    if(o.t==='rect'||o.t==='diamond'||o.t==='stickman'||o.t==='computer'||o.t==='cylinder'||o.t==='cloud'){
       // touch anywhere on or inside the outline erases it
       var x=Math.min(o.x1,o.x2)-r, y=Math.min(o.y1,o.y2)-r, w=Math.abs(o.x2-o.x1)+2*r, h=Math.abs(o.y2-o.y1)+2*r;
       return p[0]>=x && p[0]<=x+w && p[1]>=y && p[1]<=y+h;
@@ -255,22 +304,31 @@
     if(objects.length!==before){ save(); draw(); } // save here: a single click-erase has no drag/pointerup
   }
 
-  // --- fill bucket: click a rectangle, ellipse or diamond to fill it ---
+  // --- fill bucket: click a rectangle, ellipse, diamond, cylinder or cloud to fill it ---
   // Topmost shape wins; the fill uses the currently selected colour and
   // leaves the outline colour alone (o.fc, falling back to o.c).
   function shapeAt(p){
     for(var i=objects.length-1;i>=0;i--){
       var o=objects[i];
-      if(o.t!=='rect' && o.t!=='ellipse' && o.t!=='diamond') continue;
+      if(o.t!=='rect' && o.t!=='ellipse' && o.t!=='diamond' && o.t!=='cylinder' && o.t!=='cloud') continue;
       var x1=Math.min(o.x1,o.x2), x2=Math.max(o.x1,o.x2), y1=Math.min(o.y1,o.y2), y2=Math.max(o.y1,o.y2);
       if(o.t==='rect'){
         if(p[0]>=x1&&p[0]<=x2&&p[1]>=y1&&p[1]<=y2) return o;
       }else if(o.t==='ellipse'){
         var cx=(x1+x2)/2, cy=(y1+y2)/2, rx=(x2-x1)/2, ry=(y2-y1)/2;
         if(rx>0&&ry>0&&Math.pow((p[0]-cx)/rx,2)+Math.pow((p[1]-cy)/ry,2)<=1) return o;
-      }else{ // diamond: |dx|/hw + |dy|/hh <= 1 (corners of the box are outside)
+      }else if(o.t==='diamond'){ // |dx|/hw + |dy|/hh <= 1 (corners of the box are outside)
         var dcx=(x1+x2)/2, dcy=(y1+y2)/2, hw=(x2-x1)/2, hh=(y2-y1)/2;
         if(hw>0&&hh>0&&(Math.abs(p[0]-dcx)/hw+Math.abs(p[1]-dcy)/hh)<=1) return o;
+      }else if(o.t==='cylinder'){ // top ellipse, body rect, or front bottom half-ellipse
+        var g=cylinderGeom(o.x1,o.y1,o.x2,o.y2);
+        var inTop=Math.pow((p[0]-g.cx)/g.rx,2)+Math.pow((p[1]-g.topCy)/g.ry,2)<=1;
+        var inBody=p[0]>=g.left&&p[0]<=g.right&&p[1]>=g.topCy&&p[1]<=g.botCy;
+        var inBot=p[1]>=g.botCy&&Math.pow((p[0]-g.cx)/g.rx,2)+Math.pow((p[1]-g.botCy)/g.ry,2)<=1;
+        if(inTop||inBody||inBot) return o;
+      }else if(o.t==='cloud'){
+        drawCloudPath(o.x1,o.y1,o.x2,o.y2);
+        if(ctx.isPointInPath(p[0],p[1])) return o;
       }
     }
     return null;
