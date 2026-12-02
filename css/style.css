@@ -59,5 +59,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:#0b1220;padding:12px;bo
 .wb-swatch{width:28px;height:28px;margin:0;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer}
 .wb-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
 #wb-text-input{display:none;position:absolute;z-index:2;width:220px;padding:4px 8px;background:#ffffff;color:#0f172a;border:1px solid var(--accent);border-radius:6px}
+#wb-note-input{display:none;position:absolute;z-index:2;width:220px;padding:0;background:transparent;color:#111827;border:none;outline:none;resize:none;overflow:hidden;font:14px/18px system-ui, sans-serif}
 .wb-tooltip{display:none;position:fixed;z-index:10;padding:4px 8px;background:#0f172a;color:#f8fafc;border:1px solid var(--border);border-radius:6px;font-size:13px;pointer-events:none;white-space:nowrap}
 button:disabled{opacity:.4;cursor:default}

@@ -6,12 +6,13 @@
   var KEY='encoder-util-whiteboard-v1';
   var canvas=$('wb-canvas'), ctx=canvas.getContext('2d');
   var textInput=$('wb-text-input');
+  var noteInput=$('wb-note-input');
   var objects=[], undoStack=[], redoStack=[];
   var tool='pen', color='#111827', width=3, fontSize=20;
   // Paint-bucket cursor for the Fill tool: a bucket emoji as an SVG data URI,
   // tilted -45° so it looks like it is pouring; hotspot at the drip (4,12).
   var BUCKET_CURSOR='url("data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2232%22%20height=%2232%22%3E%3Ctext%20x=%226%22%20y=%2224%22%20font-size=%2220%22%20transform=%22rotate%28-45%2016%2016%29%22%3E%F0%9F%AA%A3%3C/text%3E%3C/svg%3E") 4 12, pointer';
-  var drawing=false, startPt=null, current=null, lastErasePt=null;
+  var drawing=false, startPt=null, current=null, lastErasePt=null, commentDraft=null;
   var dpr=window.devicePixelRatio||1, cssW=0, cssH=560;
 
   function save(){
@@ -64,6 +65,7 @@
     for(var gx=24; gx<cssW; gx+=24) for(var gy=24; gy<cssH; gy+=24) ctx.fillRect(gx,gy,1.5,1.5);
     objects.forEach(drawObject);
     if(current) drawObject(current);
+    if(commentDraft) drawComment(commentDraft, true); // live note preview while typing
   }
   function drawObject(o){
     ctx.strokeStyle=o.c; ctx.fillStyle=o.c;
@@ -126,8 +128,9 @@
     lines.forEach(function(l){ w=Math.max(w, ctx.measureText(l).width); });
     return {lines:lines, w:Math.ceil(w)+COMMENT_PAD*2, h:lines.length*COMMENT_LINE+COMMENT_PAD*2};
   }
-  function drawComment(o){
+  function drawComment(o, isDraft){
     var b=commentBox(o), x=o.x, y=o.y, w=b.w, h=b.h, f=COMMENT_FOLD;
+    if(isDraft){ w=Math.max(w, 240); h=Math.max(h, 38); } // room for the note textarea while typing
     ctx.fillStyle='#fef9c3';
     ctx.beginPath();
     ctx.moveTo(x,y); ctx.lineTo(x+w-f,y); ctx.lineTo(x+w,y+f);
@@ -138,9 +141,11 @@
     ctx.beginPath(); ctx.moveTo(x+w-f,y); ctx.lineTo(x+w,y+f); ctx.lineTo(x+w,y); ctx.closePath(); ctx.fill();
     ctx.strokeStyle='#d4a017';
     ctx.beginPath(); ctx.moveTo(x+w-f,y); ctx.lineTo(x+w,y+f); ctx.stroke();
-    ctx.fillStyle='#111827';
-    ctx.font=COMMENT_FONT+'px system-ui, sans-serif';
-    b.lines.forEach(function(l,i){ ctx.fillText(l, x+COMMENT_PAD, y+COMMENT_PAD+COMMENT_FONT+i*COMMENT_LINE); });
+    if(!isDraft){ // while typing, the textarea itself shows the text — don't draw it twice
+      ctx.fillStyle='#111827';
+      ctx.font=COMMENT_FONT+'px system-ui, sans-serif';
+      b.lines.forEach(function(l,i){ ctx.fillText(l, x+COMMENT_PAD, y+COMMENT_PAD+COMMENT_FONT+i*COMMENT_LINE); });
+    }
   }
   function drawArrow(x1,y1,x2,y2){
     var ang=Math.atan2(y2-y1, x2-x1), head=14;
@@ -282,8 +287,13 @@
   canvas.addEventListener('pointerdown', function(e){
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
+    // Clicking elsewhere commits anything still being typed. The canvas
+    // pointerdown prevents the blur that would normally commit it, so the
+    // typed text used to be wiped by placeTextInput instead of saved.
+    commitText(); commitNote();
     var p=pos(e);
-    if(tool==='text'||tool==='comment'){ placeTextInput(p); return; }
+    if(tool==='text'){ placeTextInput(p); return; }
+    if(tool==='comment'){ placeNoteInput(p); return; }
     if(tool==='eraser'){ pushHistory(); drawing=true; lastErasePt=p; eraseAt(p); return; }
     if(tool==='fill'){ fillAt(p); return; }
     drawing=true; startPt=p;
@@ -346,8 +356,54 @@
   });
   textInput.addEventListener('blur', commitText);
 
+  // --- comment: the dog-eared square appears as soon as you click, and you
+  // type straight into it — a transparent textarea sitting on the live draft
+  // box — so a comment never looks like plain text while placing it ---
+  function placeNoteInput(p){
+    commentDraft={t:'comment', x:p[0], y:p[1], s:'', c:'#111827'};
+    noteInput.dataset.x=p[0]; noteInput.dataset.y=p[1];
+    noteInput.style.display='block';
+    noteInput.style.left=(p[0]+COMMENT_PAD)+'px';
+    noteInput.style.top=(p[1]+COMMENT_PAD)+'px';
+    noteInput.style.height=COMMENT_LINE+'px';
+    noteInput.value='';
+    noteInput.focus();
+    draw();
+  }
+  function commitNote(){
+    if(noteInput.style.display==='none') return;
+    var s=noteInput.value.trim();
+    var x=+noteInput.dataset.x, y=+noteInput.dataset.y;
+    noteInput.style.display='none';
+    commentDraft=null;
+    if(!s){ draw(); return; }
+    pushHistory();
+    objects.push({t:'comment', x:x, y:y, s:s, c:'#111827'});
+    save(); draw();
+  }
+  function cancelNote(){
+    noteInput.style.display='none';
+    commentDraft=null;
+    draw();
+  }
+  noteInput.addEventListener('input', function(){
+    if(!commentDraft) return;
+    commentDraft.s=this.value;
+    var b=commentBox(commentDraft);
+    this.style.height=(Math.max(1, b.lines.length)*COMMENT_LINE)+'px';
+    draw();
+  });
+  noteInput.addEventListener('keydown', function(e){
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); commitNote(); }
+    if(e.key==='Escape'){ cancelNote(); }
+    e.stopPropagation();
+  });
+  noteInput.addEventListener('blur', commitNote);
+
   // --- toolbar ---
   function setTool(t){
+    // switching tools commits anything still being typed
+    commitText(); commitNote();
     tool=t;
     document.querySelectorAll('[data-tool]').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===t); });
     canvas.style.cursor = (t==='text'||t==='comment') ? 'text' : t==='eraser' ? 'cell' : t==='fill' ? BUCKET_CURSOR : 'crosshair';
