@@ -38,6 +38,7 @@
 <button class="secondary wb-tool" data-tool="stickman" data-label="Stickman" aria-label="Stickman"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="3.4" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 5.8 V11 M9 7.6 L5.6 10 M9 7.6 L12.4 10 M9 11 L6.2 15.8 M9 11 L11.8 15.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 <button class="secondary wb-tool" data-tool="computer" data-label="Laptop" aria-label="Laptop">💻</button>
 <button class="secondary wb-tool" data-tool="text" data-label="Text" aria-label="Text">T</button>
+<button class="secondary wb-tool" data-tool="comment" data-label="Comment" aria-label="Comment">💬</button>
 <button class="secondary wb-tool" data-tool="eraser" data-label="Eraser" aria-label="Eraser">⌫</button>
 <button id="wb-fill" class="secondary wb-tool" data-tool="fill" data-label="Fill" aria-label="Fill">🪣</button>
 <div id="wb-width-wrap" style="margin-left:auto"><label for="wb-width">Stroke width</label><select id="wb-width"><option value="1">Fine (1)</option><option value="2">Thin (2)</option><option value="3" selected>Medium (3)</option><option value="5">Thick (5)</option><option value="8">Bold (8)</option></select></div>
@@ -58,12 +59,6 @@
 <input type="color" id="wb-color" value="#111827" title="Custom colour" style="width:48px;padding:2px"></div>
 </div>
 <div class="wb-wrap"><canvas id="wb-canvas"></canvas><input id="wb-text-input" type="text" placeholder="Type text, Enter to place" autocomplete="off">
-<button id="wb-dogear" class="wb-dogear" data-label="Comments" aria-label="Comments"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M40 0 L14 0 L40 26 Z" fill="#e0f2fe" stroke="#94a3b8" stroke-width="1"/><path d="M14 0 L40 26" stroke="#64748b" stroke-width="1"/><text x="31" y="11" font-size="11" text-anchor="middle">💬</text></svg><span id="wb-comment-count" class="wb-comment-count" style="display:none">0</span></button>
-<div id="wb-comments" class="wb-comments" style="display:none">
-<div class="wb-comments-head"><strong>Comments</strong><button id="wb-comment-close" class="secondary wb-comment-close" aria-label="Close comments">✕</button></div>
-<ul id="wb-comment-list" class="wb-comment-list"></ul>
-<div class="wb-comment-add"><input id="wb-comment-input" type="text" placeholder="Write a comment…" maxlength="500"><button id="wb-comment-add" class="secondary">Add</button></div>
-</div>
 </div>
 <div class="row wb-actions">
 <button id="wb-undo" class="secondary" data-label="Undo" aria-label="Undo">↩</button>
@@ -71,7 +66,7 @@
 <button id="wb-download" data-label="Download PNG" aria-label="Download PNG">⬇</button>
 <button id="wb-clear" class="secondary" data-label="Clear board" aria-label="Clear board">🗑</button>
 </div>
-<p class="muted">Freehand, lines, rectangles, ellipses, diamonds, arrows, stickmen, laptops and text — click a tool, then drag on the board to draw it. Text: click where it goes, type, press Enter. Fill: click the bucket, then click a rectangle, ellipse or diamond to fill it with the selected colour. Comments: click the folded corner at the top right of the board to open the comments list. Stroke width shows while a drawing tool is active, text size while the Text tool is active. Shortcuts: Ctrl+Z undo, Ctrl+Y redo. Your board autosaves in this browser and is restored when you come back. Download PNG exports it on a white background. Nothing leaves your browser.</p>
+<p class="muted">Freehand, lines, rectangles, ellipses, diamonds, arrows, stickmen, laptops and text — click a tool, then drag on the board to draw it. Text: click where it goes, type, press Enter. Comment: click the comment tool, then click where it goes, type, press Enter — it drops a little dog-eared note on the board. Fill: click the bucket, then click a rectangle, ellipse or diamond to fill it with the selected colour. Stroke width shows while a drawing tool is active, text size while the Text tool is active. Shortcuts: Ctrl+Z undo, Ctrl+Y redo. Your board autosaves in this browser and is restored when you come back. Download PNG exports it on a white background. Nothing leaves your browser.</p>
 </div>
 </main>
 <script src="js/common.js"></script><script src="js/whiteboard.js"></script><footer class="muted">Tagra's Dev Utils · <a href="https://github.com/rtagra/encoder-util">View source on GitHub</a> · Free browser-only tools — no server, nothing you type leaves your browser</footer></body></html>
